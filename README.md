@@ -2,7 +2,7 @@
 
 React frontend for a developer discovery and networking platform. Swipe-based profile browsing, real-time chat, online presence indicators, and live connection request notifications.
 
-**Live:** [linkdev.online](https://linkdev.online) &nbsp;·&nbsp; **Backend:** [devlink-backend](https://github.com/Dhruv-Raichand/devlink-backend)
+**Live:** [devliknk.co.in](https://devlink.co.in) &nbsp;·&nbsp; **Backend:** [devlink-backend](https://github.com/Dhruv-Raichand/devlink-backend)
 
 ---
 
