@@ -10,6 +10,7 @@ const Chat = () => {
   const targetUser = location.state?.targetUser;
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState("");
+  const [chatError, setChatError] = useState("");
   const user = useSelector((store) => store.user);
   const userId = user?._id;
   const messagesEndRef = useRef(null);
@@ -21,6 +22,8 @@ const Chat = () => {
 
   useEffect(() => {
     const fetchChatMessages = async () => {
+      setChatError("");
+      setMessages([]);
       try {
         const chat = await api.get("/chat/" + targetUserId);
         setMessages(
@@ -33,7 +36,9 @@ const Chat = () => {
           })),
         );
       } catch (err) {
-        console.error("Failed to fetch messages:", err);
+        setChatError(
+          err.response?.data?.message || "Could not load this conversation.",
+        );
       }
     };
     fetchChatMessages();
@@ -45,11 +50,10 @@ const Chat = () => {
     const socket = createSocketConnection();
     socketRef.current = socket;
 
-    socket.emit("joinChat", {
-      firstName: user?.firstName,
-      userId,
-      targetUserId,
-    });
+    const join = () => socket.emit("joinChat", { targetUserId });
+    socket.on("connect", join);
+    socket.on("chatError", setChatError);
+    if (socket.connected) join();
 
     const handler = ({ firstName, lastName, photoUrl, text, createdAt }) => {
       setMessages((prev) => [
@@ -62,19 +66,14 @@ const Chat = () => {
 
     return () => {
       socket.off("messageReceived", handler);
+      socket.off("connect", join);
+      socket.off("chatError", setChatError);
     };
   }, [userId, targetUserId]);
 
   const sendMessage = () => {
     if (!newMessage.trim()) return;
-    socketRef.current.emit("sendMessage", {
-      firstName: user?.firstName,
-      lastName: user?.lastName,
-      photoUrl: user?.photoUrl,
-      userId,
-      targetUserId,
-      text: newMessage,
-    });
+    socketRef.current.emit("sendMessage", { targetUserId, text: newMessage });
     setNewMessage("");
   };
 
@@ -160,6 +159,12 @@ const Chat = () => {
         })}
         <div ref={messagesEndRef} />
       </div>
+
+      {chatError && (
+        <p role="alert" className="text-[13px] text-red-400 mt-2">
+          {chatError}
+        </p>
+      )}
 
       {/* Input */}
       <div className="flex gap-2 pt-4 border-t border-[#1e1d28] mt-4">

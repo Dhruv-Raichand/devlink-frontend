@@ -14,6 +14,11 @@ const getStore = async () => {
   return store;
 };
 
+// Refresh tokens rotate, so concurrent callers must share one request.
+let refreshing = null;
+export const refreshSession = () =>
+  (refreshing ||= api.post("/auth/refresh").finally(() => (refreshing = null)));
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -27,7 +32,7 @@ api.interceptors.response.use(
       originalRequest._retry = true;
 
       try {
-        await api.post("/auth/refresh");
+        await refreshSession();
         return api(originalRequest);
       } catch (refreshError) {
         const s = await getStore();

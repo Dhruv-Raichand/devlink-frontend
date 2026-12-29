@@ -5,7 +5,7 @@ import { useDispatch, useSelector } from "react-redux";
 import api from "../../utils/api";
 import { setSkills } from "../../store/skillsSlice";
 import { useEffect, useState } from "react";
-import { createSocketConnection } from "../../utils/socket";
+import { createSocketConnection, disconnectSocket } from "../../utils/socket";
 import { addNotification } from "../../store/notificationSlice";
 import { notify } from "../../utils/toast";
 import { setOnline, setOffline, setOnlineList } from "../../store/onlineSlice";
@@ -36,12 +36,17 @@ const Layout = () => {
     }
   };
 
+  // Leaving the signed-in area (logout or expired session) ends the socket.
+  useEffect(() => disconnectSocket, []);
+
   useEffect(() => {
     if (!user?._id) return;
 
     const socket = createSocketConnection();
 
-    socket.emit("register", user._id);
+    const register = () => socket.emit("register");
+    socket.on("connect", register);
+    if (socket.connected) register();
 
     socket.on("onlineList", (list) => dispatch(setOnlineList(list)));
 
@@ -62,6 +67,7 @@ const Layout = () => {
     });
 
     return () => {
+      socket.off("connect", register);
       socket.off("newNotification");
       socket.off("userOnline");
       socket.off("userOffline");
