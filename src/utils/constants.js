@@ -8,3 +8,6 @@ export const BADGE = {
   PRO: { label: "Pro", className: "bg-violet-700 text-white" },
   ELITE: { label: "Elite", className: "bg-amber-500 text-black" },
 };
+
+// Off until plan benefits are built and enforced on the server.
+export const CHECKOUT_ENABLED = import.meta.env.VITE_CHECKOUT_ENABLED === "true";
