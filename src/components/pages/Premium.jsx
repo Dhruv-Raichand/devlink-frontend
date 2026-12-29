@@ -1,5 +1,6 @@
 import { useState } from "react";
 import api from "../../utils/api";
+import { CHECKOUT_ENABLED } from "../../utils/constants";
 import { useDispatch, useSelector } from "react-redux";
 import { addUser } from "../../store/userSlice";
 
@@ -173,6 +174,8 @@ function Premium() {
     if (planId === userPlan) return { cta: "Current plan", ctaDisabled: true };
     if (planRank[planId] < planRank[userPlan])
       return { cta: "Downgrade", ctaDisabled: true };
+    if (!CHECKOUT_ENABLED)
+      return { cta: "Not available yet", ctaDisabled: true };
     return {
       cta: `Get ${planId.charAt(0) + planId.slice(1).toLowerCase()}`,
       ctaDisabled: false,
@@ -186,9 +189,12 @@ function Premium() {
     for (let i = 0; i < MAX_ATTEMPTS; i++) {
       await new Promise((r) => setTimeout(r, INTERVAL_MS));
 
-      const res = await api.get(`/payment/status/${orderId}`);
-      if (res.data.ready) {
-        dispatch(addUser(res.data.user));
+      // One failed check must not end polling after a successful payment.
+      const res = await api
+        .get(`/payment/status/${orderId}`)
+        .catch(() => null);
+      if (res?.data?.data?.ready) {
+        dispatch(addUser(res.data.data.user));
         setSuccessMsg(`🎉 You're now on ${planName}!`);
         return;
       }
@@ -198,7 +204,7 @@ function Premium() {
   };
 
   const handleBuyClick = async (plan) => {
-    if (loading) return;
+    if (!CHECKOUT_ENABLED || loading) return;
     setLoading(true);
 
     try {
@@ -259,6 +265,11 @@ function Premium() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 pt-10 pb-24">
+      {!CHECKOUT_ENABLED && (
+        <p role="status" className="mb-6 text-center text-[14px] text-amber-400">
+          Paid plans are not on sale yet. The paid features below are planned.
+        </p>
+      )}
       {/* Header */}
       <div className="text-center mb-12">
         <div className="inline-flex items-center gap-2 bg-[#13121c] border border-violet-900/50 rounded-full px-3.5 py-1.5 text-[11px] text-violet-400 uppercase tracking-widest font-medium mb-5">
@@ -503,7 +514,7 @@ function Premium() {
       </div>
 
       {/* Bottom CTA */}
-      {userPlan === "FREE" && (
+      {CHECKOUT_ENABLED && userPlan === "FREE" && (
         <div className="relative mt-16 bg-[#13121c] border border-[#2d2b40] rounded-2xl px-8 py-12 text-center overflow-hidden">
           <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_80%_60%_at_50%_100%,rgba(109,40,217,0.1),transparent_70%)]" />
           <h2 className="relative font-['Outfit'] font-extrabold text-[24px] text-white tracking-tight mb-3">
@@ -519,7 +530,7 @@ function Premium() {
           </button>
         </div>
       )}
-      {userPlan === "PRO" && (
+      {CHECKOUT_ENABLED && userPlan === "PRO" && (
         <div className="relative mt-16 bg-[#13121c] border border-[#2d2b40] rounded-2xl px-8 py-12 text-center overflow-hidden">
           <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_80%_60%_at_50%_100%,rgba(251,191,36,0.07),transparent_70%)]" />
           <h2 className="relative font-['Outfit'] font-extrabold text-[24px] text-white tracking-tight mb-3">

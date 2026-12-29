@@ -1,3 +1,4 @@
+import { CHECKOUT_ENABLED } from "../../../../utils/constants";
 import { useNavigate } from "react-router-dom";
 import { PRICING } from "../data";
 import Reveal from "../components/Reveal";
@@ -23,6 +24,11 @@ const Pricing = () => {
 
   return (
     <section className="px-5 sm:px-8 lg:px-10 pb-20 max-w-6xl mx-auto">
+      {!CHECKOUT_ENABLED && (
+        <p className="mb-6 text-center text-[14px] text-amber-400">
+          Paid plans are not on sale yet. The paid features listed are planned.
+        </p>
+      )}
       <Reveal className="text-center mb-10">
         <div className="text-[11px] text-violet-700 uppercase tracking-[0.12em] font-medium mb-3.5">
           Plans
