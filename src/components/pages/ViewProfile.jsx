@@ -24,6 +24,21 @@ const ViewProfile = () => {
   const [github, setGithub] = useState(null);
   const [githubLoading, setGithubLoading] = useState(false);
   const [contributions, setContributions] = useState(null);
+  const [connected, setConnected] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setConnected(false);
+    api
+      .get("/user/connections")
+      .then((res) => {
+        if (active) setConnected(res.data.data.some((c) => c._id === userId));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [userId]);
 
   useEffect(() => {
     if (location.state?.targetUser) {
@@ -114,6 +129,7 @@ const ViewProfile = () => {
             </div>
           </div>
           <div className="absolute bottom-4 right-5">
+            {connected && (
             <Link
               to={`/app/messages/${user._id}`}
               state={{ targetUser: user }}
@@ -131,6 +147,7 @@ const ViewProfile = () => {
               </svg>
               Message
             </Link>
+            )}
           </div>
         </div>
 
