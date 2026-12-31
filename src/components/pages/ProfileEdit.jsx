@@ -90,10 +90,10 @@ const ProfileEdit = ({ user, onSaved }) => {
         lastName,
         about,
         photoUrl,
-        age: age ? parseInt(age) : undefined,
-        gender: gender || undefined,
+        age: age ? parseInt(age) : null,
+        gender: gender || null,
         skills,
-        githubUsername: githubUsername.trim() || undefined,
+        githubUsername: githubUsername.trim(),
       });
       notifySuccess(res?.data?.message);
       dispatch(addUser(res.data.data));
