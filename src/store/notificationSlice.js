@@ -14,7 +14,7 @@ const notificationSlice = createSlice({
   },
 });
 
-export const { addNotification, clearNotifications } =
+export const { addNotification, clearNotifications, clearByType } =
   notificationSlice.actions;
 
 export default notificationSlice.reducer;

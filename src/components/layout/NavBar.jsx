@@ -2,6 +2,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import api from "../../utils/api";
 import { removeUser } from "../../store/userSlice";
+import { clearByType } from "../../store/notificationSlice";
 import { notifyError, notifySuccess } from "../../utils/toast";
 import { useState, useEffect, useRef } from "react";
 import { useMemo } from "react";
@@ -24,6 +25,18 @@ const NavBar = () => {
 
     return { messageCount: message, requestCount: request };
   }, [notifications]);
+
+  // Visiting a section marks its notifications as read.
+  useEffect(() => {
+    const types = {
+      "/app/messages": ["message"],
+      "/app/requests": ["request"],
+      "/app/connections": ["request_accepted"],
+    }[location.pathname.startsWith("/app/messages") ? "/app/messages" : location.pathname];
+    types
+      ?.filter((type) => notifications.some((n) => n.type === type))
+      .forEach((type) => dispatch(clearByType(type)));
+  }, [location.pathname, notifications]);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
