@@ -94,15 +94,25 @@ const Login = () => {
         isLoading: false,
         autoClose: 3000,
       });
+      // Unverified account: go where the link can be resent.
+      if (err.response?.status === 403) {
+        sessionStorage.setItem("pendingVerificationEmail", emailId);
+        navigate("/verify-email", { state: { emailId } });
+      }
     } finally {
       setIsLoading(false);
     }
   };
 
+  const nameOk = (n) => n.trim().length >= 2 && n.trim().length <= 20;
+  const passwordOk =
+    password.length >= 8 &&
+    [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].every((r) => r.test(password));
+
   const isFormValid =
     isLoginMode ?
       emailId.trim() && password.trim()
-    : firstName.trim() && lastName.trim() && emailId.trim() && password.trim();
+    : nameOk(firstName) && lastName.trim() && emailId.trim() && passwordOk;
 
   useEffect(() => {
     if (user) {
@@ -298,6 +308,12 @@ const Login = () => {
             )}
 
             {/* Submit */}
+            {!isLoginMode && (
+              <p className="text-[12px] text-[#8b88a3]">
+                First name: 2 to 20 characters. Password: at least 8, with upper
+                and lower case, a number and a symbol.
+              </p>
+            )}
             <button
               type="submit"
               onClick={isLoginMode ? handleLogin : handleSignUp}
