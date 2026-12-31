@@ -5,7 +5,8 @@ const feedSlice = createSlice({
   initialState: [],
   reducers: {
     addFeed: (state, action) => {
-      return [...state, ...action.payload]; // append, not replace
+      const seen = new Set(state.map((u) => u._id));
+      return [...state, ...action.payload.filter((u) => !seen.has(u._id))];
     },
     removeUserFromFeed: (state, action) => {
       return state.filter((user) => user._id !== action.payload);

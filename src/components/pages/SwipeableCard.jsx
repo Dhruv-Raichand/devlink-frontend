@@ -31,15 +31,20 @@ const SwipeableCard = ({
     });
   };
 
+  // Fly the card out, and bring it back if the request fails.
+  const decide = async (status, x) => {
+    setOffset({ x, y: offset.y });
+    const ok = await sendRequest(status, user._id);
+    if (!ok) setOffset({ x: 0, y: 0 });
+  };
+
   const handleEnd = () => {
     if (!isDragging) return;
     const threshold = 100;
     if (offset.x > threshold) {
-      setOffset({ x: window.innerWidth * 1.5, y: offset.y });
-      sendRequest("interested", user._id);
+      decide("interested", window.innerWidth * 1.5);
     } else if (offset.x < -threshold) {
-      setOffset({ x: -window.innerWidth * 1.5, y: offset.y });
-      sendRequest("ignored", user._id);
+      decide("ignored", -window.innerWidth * 1.5);
     } else {
       setOffset({ x: 0, y: 0 });
     }

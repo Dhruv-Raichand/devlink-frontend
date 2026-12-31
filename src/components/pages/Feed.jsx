@@ -6,6 +6,7 @@ import SwipeableCard from "./SwipeableCard";
 import LoadingSpinner from "../ui/LoadingSpinner";
 import ErrorMessage from "../ui/ErrorMessage";
 import HintModal from "../ui/HintModal";
+import { notifyError } from "../../utils/toast";
 import SlideInHint from "../ui/SlideInHint";
 import { useNavigate } from "react-router-dom";
 
@@ -18,20 +19,22 @@ const Feed = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [totalCount, setTotalCount] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
   const [selectedSkills, setSelectedSkills] = useState([]);
   const [showFilters, setShowFilters] = useState(false);
+  const [reload, setReload] = useState(0);
 
-  const pageRef = useRef(1);
   const hasMoreRef = useRef(true);
   const isFetchingRef = useRef(false);
-  // Keep a ref to current skills so getFeed always reads latest value
-  const skillsRef = useRef([]);
+  // Bumped on every reset so that late responses are ignored.
+  const generationRef = useRef(0);
+  const skillsKey = selectedSkills.join(",");
 
   const getFeed = async () => {
+    const generation = generationRef.current;
     if (isFetchingRef.current || !hasMoreRef.current) return;
 
     isFetchingRef.current = true;
@@ -39,42 +42,31 @@ const Feed = () => {
     setError(null);
 
     try {
-      const params = new URLSearchParams({
-        page: pageRef.current.toString(),
-        limit: LIMIT.toString(),
-      });
-
-      // Use skillsRef so this always reads the latest selected skills
-      if (skillsRef.current.length > 0) {
-        params.append("skills", skillsRef.current.join(","));
-      }
+      // Always page 1: the server drops people already acted on, so a page offset would skip some.
+      const params = new URLSearchParams({ page: "1", limit: String(LIMIT) });
+      if (skillsKey) params.append("skills", skillsKey);
 
       const res = await api.get(`/user/feed?${params}`);
+      if (generation !== generationRef.current) return;
+
       const newUsers = res.data?.data?.items ?? res.data?.data ?? [];
       const pagination = res.data?.data?.pagination ?? res.data?.pagination;
 
       dispatch(addFeed(newUsers));
       setTotalCount(pagination?.totalUsers ?? 0);
-      pageRef.current += 1;
-
-      if (newUsers.length < LIMIT) {
-        hasMoreRef.current = false;
-      }
+      hasMoreRef.current = newUsers.length === LIMIT;
     } catch (err) {
+      if (generation !== generationRef.current) return;
       setError(err?.response?.data?.message || "Failed to load feed");
     } finally {
-      setLoading(false);
-      isFetchingRef.current = false;
+      if (generation === generationRef.current) {
+        setLoading(false);
+        isFetchingRef.current = false;
+      }
     }
   };
 
-  const resetAndFetch = () => {
-    dispatch(clearFeed());
-    pageRef.current = 1;
-    hasMoreRef.current = true;
-    isFetchingRef.current = false;
-    getFeed();
-  };
+  const resetAndFetch = () => setReload((n) => n + 1);
 
   const toggleSkill = (skill) => {
     setSelectedSkills((prev) => {
@@ -82,50 +74,42 @@ const Feed = () => {
         prev.includes(skill) ?
           prev.filter((s) => s !== skill)
         : [...prev, skill];
-      skillsRef.current = next;
       return next;
     });
   };
 
   const clearFilters = () => {
     setSelectedSkills([]);
-    skillsRef.current = [];
   };
 
   const sendRequest = async (status, userId) => {
-    if (!userId || isProcessing) return;
+    if (!userId || isProcessing) return false;
     try {
       setIsProcessing(true);
       await api.post(`/request/send/${status}/${userId}`);
       dispatch(removeUserFromFeed(userId));
       setTotalCount((prev) => Math.max(0, prev - 1));
+      return true;
     } catch (err) {
-      console.error("Error sending request:", err);
+      notifyError(err?.response?.data?.message || "That didn't go through. Try again.");
+      return false;
     } finally {
       setIsProcessing(false);
     }
   };
 
-  // Initial fetch
+  // Single initial fetch, repeated when filters change or the feed is refreshed.
   useEffect(() => {
+    generationRef.current += 1;
+    hasMoreRef.current = true;
+    isFetchingRef.current = false;
+    dispatch(clearFeed());
     getFeed();
-  }, []);
+  }, [skillsKey, reload]);
 
-  // Refetch when filters change
+  // Top up when the queue runs low.
   useEffect(() => {
-    resetAndFetch();
-  }, [selectedSkills.join(",")]); // stable dep — only fires when skills actually change
-
-  // Fetch more when feed runs low
-  const isFirstRender = useRef(true);
-  useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
-    if (feed.length <= 2 && !isFetchingRef.current && hasMoreRef.current) {
-      getFeed();
-    }
+    if (feed.length > 0 && feed.length <= 2) getFeed();
   }, [feed.length]);
 
   if (loading && feed.length === 0) {
@@ -136,11 +120,7 @@ const Feed = () => {
     return (
       <ErrorMessage
         message={error}
-        onRetry={() => {
-          pageRef.current = 1;
-          hasMoreRef.current = true;
-          getFeed();
-        }}
+        onRetry={resetAndFetch}
       />
     );
   }
