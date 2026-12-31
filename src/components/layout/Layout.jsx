@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import { Outlet } from "react-router-dom";
 import NavBar from "./NavBar";
 import Footer from "./Footer";
@@ -11,6 +12,7 @@ import { notify } from "../../utils/toast";
 import { setOnline, setOffline, setOnlineList } from "../../store/onlineSlice";
 
 const Layout = () => {
+  const navigate = useNavigate();
   const dispatch = useDispatch();
   const user = useSelector((state) => state.user);
   const { loaded } = useSelector((state) => state.skills);
@@ -38,6 +40,14 @@ const Layout = () => {
 
   // Leaving the signed-in area (logout or expired session) ends the socket.
   useEffect(() => disconnectSocket, []);
+
+  // Continue to the page a visitor picked before signing up.
+  useEffect(() => {
+    const next = localStorage.getItem("afterLogin");
+    if (!next || !user?.onboardingComplete) return;
+    localStorage.removeItem("afterLogin");
+    navigate(next);
+  }, [user?.onboardingComplete]);
 
   useEffect(() => {
     if (!user?._id) return;

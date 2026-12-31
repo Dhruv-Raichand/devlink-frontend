@@ -1,3 +1,4 @@
+import { useSelector } from "react-redux";
 import { CHECKOUT_ENABLED } from "../../../../utils/constants";
 import { useNavigate } from "react-router-dom";
 import { PRICING } from "../data";
@@ -21,6 +22,7 @@ const CheckIcon = () => (
 
 const Pricing = () => {
   const navigate = useNavigate();
+  const user = useSelector((state) => state.user);
 
   return (
     <section className="px-5 sm:px-8 lg:px-10 pb-20 max-w-6xl mx-auto">
@@ -82,7 +84,11 @@ const Pricing = () => {
               </div>
 
               <button
-                onClick={() => navigate("/app/premium")}
+                onClick={() => {
+                  if (user) return navigate("/app/premium");
+                  localStorage.setItem("afterLogin", "/app/premium");
+                  navigate("/login", { state: { mode: "signup" } });
+                }}
                 className={`w-full py-2.5 rounded-xl text-[13px] font-medium transition-all mb-6 cursor-pointer ${
                   plan.popular ?
                     "bg-violet-700 hover:bg-violet-600 text-white border-none"
